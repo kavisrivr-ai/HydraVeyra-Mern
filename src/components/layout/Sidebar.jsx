@@ -1,54 +1,81 @@
 
-function Sidebar({ activePage, setActivePage }) {
-  const menuItems = [
-    { name: "Dashboard", symbol: "▦" },
-    { name: "Districts", symbol: "⌖" },
-    { name: "Rivers", symbol: "≋" },
-    { name: "Water Samples", symbol: "◉" },
-    { name: "River Comparison", symbol: "⇄" },
-    { name: "District Comparison", symbol: "▥" },
-    { name: "Alerts", symbol: "⚠" },
-    { name: "Reports", symbol: "▤" },
-  ];
+import { NavLink, useNavigate } from "react-router-dom";
+
+const menuItems = [
+  { name: "Dashboard", path: "/dashboard", icon: "▦" },
+  { name: "Rivers", path: "/rivers", icon: "≈" },
+  { name: "Water Samples", path: "/samples", icon: "◉" },
+  { name: "Comparisons", path: "/comparisons", icon: "⇄" },
+  { name: "Alerts", path: "/alerts", icon: "♢" },
+  { name: "Reports", path: "/reports", icon: "▤" },
+];
+
+function Sidebar() {
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    navigate("/login");
+  };
 
   return (
-    <aside className="w-64 min-h-screen bg-slate-950 text-white flex flex-col">
-      <div className="px-6 py-7 border-b border-slate-800">
+    <aside className="w-full md:w-64 md:min-h-screen bg-slate-950 text-white p-4 md:p-5 flex flex-col">
+
+      {/* Logo */}
+      <div className="mb-6 md:mb-10">
         <h1 className="text-2xl font-bold text-cyan-400">
-          HydroVeyra
+          HydraVeyra
         </h1>
+
         <p className="text-xs text-slate-400 mt-1">
-          Water Intelligence Platform
+          River Intelligence System
         </p>
       </div>
 
-      <div className="px-4 py-5">
-        <p className="text-xs uppercase tracking-wider text-slate-500 mb-3">
-          Main Menu
-        </p>
+      {/* Navigation */}
+      <p className="text-xs text-slate-500 mb-3">
+        WORKSPACE
+      </p>
 
-        <nav className="space-y-2">
-          {menuItems.map((item) => (
-            <button
-              key={item.name}
-              onClick={() => setActivePage(item.name)}
-              className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm text-left transition ${
-                activePage === item.name
+      <nav className="flex md:flex-col gap-2 overflow-x-auto">
+        {menuItems.map((item) => (
+          <NavLink
+            key={item.path}
+            to={item.path}
+            className={({ isActive }) =>
+              `flex items-center gap-3 px-4 py-3 rounded-lg whitespace-nowrap transition ${
+                isActive
                   ? "bg-cyan-500 text-slate-950 font-semibold"
                   : "text-slate-300 hover:bg-slate-800"
-              }`}
-            >
-              <span className="text-lg">{item.symbol}</span>
-              {item.name}
-            </button>
-          ))}
-        </nav>
+              }`
+            }
+          >
+            <span className="text-lg">{item.icon}</span>
+            <span className="text-sm">{item.name}</span>
+          </NavLink>
+        ))}
+      </nav>
+
+      {/* Bottom Section */}
+      <div className="hidden md:block mt-auto border-t border-slate-800 pt-5">
+
+        <p className="text-xs text-slate-500">
+          SYSTEM STATUS
+        </p>
+
+        <p className="text-sm text-cyan-400 mt-3">
+          ● Monitoring Workspace
+        </p>
+
+        <button
+          onClick={handleLogout}
+          className="w-full mt-6 flex items-center gap-3 px-4 py-3 rounded-lg text-red-400 hover:bg-slate-800 transition"
+        >
+          <span>↪</span>
+          <span className="text-sm">Logout</span>
+        </button>
+
       </div>
 
-      <div className="mt-auto p-5 border-t border-slate-800">
-        <p className="text-xs text-slate-400">Project Version</p>
-        <p className="text-sm font-medium mt-1">MERN Edition · 1.0</p>
-      </div>
     </aside>
   );
 }
