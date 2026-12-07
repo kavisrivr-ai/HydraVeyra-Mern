@@ -1,117 +1,166 @@
 
 const User = require("../models/User");
 
-// CREATE USER
-const createUser = async (req, res, next) => {
+const {
+  hashPassword,
+  comparePassword,
+  createToken
+} = require("../utils/authUtils");
+
+const cookieOptions = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax",
+  maxAge: 24 * 60 * 60 * 1000,
+  path: "/"
+};
+
+const adminEmails = () => {
+  return (process.env.ADMIN_EMAILS || "")
+    .split(",")
+    .map(email => email.trim().toLowerCase())
+    .filter(Boolean);
+};
+
+const publicUser = (user) => ({
+  id: user._id,
+  name: user.name,
+  email: user.email,
+  role: user.role === "admin" ? "admin" : "member"
+});
+
+const register = async (req, res, next) => {
   try {
-    const { name, email, role } = req.body;
+    const { name, email, password } = req.body;
+
+    if (!name?.trim() || !email?.trim() || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "All fields are required"
+      });
+    }
+
+    if (password.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must contain at least 8 characters"
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const existingUser = await User.findOne({
+      email: normalizedEmail
+    });
+
+    if (existingUser) {
+      return res.status(409).json({
+        success: false,
+        message: "Email already registered"
+      });
+    }
+
+    const role = adminEmails().includes(normalizedEmail)
+      ? "admin"
+      : "member";
 
     const user = await User.create({
-      name,
-      email,
+      name: name.trim(),
+      email: normalizedEmail,
+      passwordHash: await hashPassword(password),
       role
     });
 
-    res.status(201).json({
-      success: true,
-      message: "User created successfully",
-      data: user
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// READ ALL USERS
-const getUsers = async (req, res, next) => {
-  try {
-    const users = await User.find();
-
-    res.status(200).json({
-      success: true,
-      count: users.length,
-      data: users
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// READ SINGLE USER
-const getUserById = async (req, res, next) => {
-  try {
-    const user = await User.findById(req.params.id);
-
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found"
-      });
-    }
-
-    res.status(200).json({
-      success: true,
-      data: user
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// UPDATE USER
-const updateUser = async (req, res, next) => {
-  try {
-    const user = await User.findByIdAndUpdate(
-      req.params.id,
-      req.body,
-      {
-        new: true,
-        runValidators: true
-      }
+    res.cookie(
+      "hydra_token",
+      createToken(user._id),
+      cookieOptions
     );
 
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: "User not found"
-      });
-    }
-
-    res.status(200).json({
+    return res.status(201).json({
       success: true,
-      message: "User updated successfully",
-      data: user
+      message: "Registration successful",
+      user: publicUser(user)
     });
+
   } catch (error) {
     next(error);
   }
 };
 
-// DELETE USER
-const deleteUser = async (req, res, next) => {
+const login = async (req, res, next) => {
   try {
-    const user = await User.findByIdAndDelete(req.params.id);
+    const { email, password } = req.body;
 
-    if (!user) {
-      return res.status(404).json({
+    if (!email?.trim() || !password) {
+      return res.status(400).json({
         success: false,
-        message: "User not found"
+        message: "Email and password required"
       });
     }
 
-    res.status(200).json({
+    const normalizedEmail = email.trim().toLowerCase();
+
+    const user = await User.findOne({
+      email: normalizedEmail
+    }).select("+passwordHash");
+
+    if (!user || !(await comparePassword(password, user.passwordHash))) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid email or password"
+      });
+    }
+
+    if (adminEmails().includes(normalizedEmail)) {
+      user.role = "admin";
+      await user.save();
+    } else if (user.role === "user") {
+      user.role = "member";
+      await user.save();
+    }
+
+    res.cookie(
+      "hydra_token",
+      createToken(user._id),
+      cookieOptions
+    );
+
+    return res.status(200).json({
       success: true,
-      message: "User deleted successfully"
+      message: "Login successful",
+      user: publicUser(user)
     });
+
   } catch (error) {
     next(error);
   }
+};
+
+const getMe = async (req, res) => {
+  return res.json({
+    success: true,
+    user: publicUser(req.user)
+  });
+};
+
+const logout = (req, res) => {
+  res.clearCookie("hydra_token", {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/"
+  });
+
+  return res.json({
+    success: true,
+    message: "Logged out successfully"
+  });
 };
 
 module.exports = {
-  createUser,
-  getUsers,
-  getUserById,
-  updateUser,
-  deleteUser
+  register,
+  login,
+  getMe,
+  logout
 };

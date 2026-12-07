@@ -5,7 +5,7 @@ const taskSchema = new mongoose.Schema(
   {
     title: {
       type: String,
-      required: [true, "Task title is required"],
+      required: true,
       trim: true
     },
 
@@ -34,14 +34,30 @@ const taskSchema = new mongoose.Schema(
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "User",
+      required: true
+    },
+
+    attachmentUrl: {
+      type: String,
+      default: ""
+    },
+
+    attachmentPublicId: {
+      type: String,
+      default: ""
+    },
+
+    aiSummary: {
+      type: String,
+      default: ""
+    },
+
+    aiSummaryUpdatedAt: {
+      type: Date,
       default: null
     }
   },
-  {
-    timestamps: true
-  }
+  { timestamps: true }
 );
 
-const Task = mongoose.model("Task", taskSchema);
-
-module.exports = Task;
+module.exports = mongoose.model("Task", taskSchema);

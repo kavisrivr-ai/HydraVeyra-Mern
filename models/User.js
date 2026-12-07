@@ -5,29 +5,31 @@ const userSchema = new mongoose.Schema(
   {
     name: {
       type: String,
-      required: [true, "Name is required"],
+      required: true,
       trim: true
     },
 
     email: {
       type: String,
-      required: [true, "Email is required"],
+      required: true,
       unique: true,
       lowercase: true,
       trim: true
     },
 
+    passwordHash: {
+      type: String,
+      required: true,
+      select: false
+    },
+
     role: {
       type: String,
-      enum: ["user", "admin"],
-      default: "user"
+      enum: ["admin", "member", "user"],
+      default: "member"
     }
   },
-  {
-    timestamps: true
-  }
+  { timestamps: true }
 );
 
-const User = mongoose.model("User", userSchema);
-
-module.exports = User;
+module.exports = mongoose.model("User", userSchema);
