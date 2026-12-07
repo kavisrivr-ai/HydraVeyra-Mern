@@ -7,7 +7,8 @@ function BackendStatus() {
   const [isOnline, setIsOnline] = useState(false);
 
   useEffect(() => {
-    api.get("/health")
+    api
+      .get("/health")
       .then((response) => {
         setStatus(response.data.message);
         setIsOnline(true);
