@@ -45,7 +45,10 @@ exports.createSample = async (req, res) => {
   try {
     const data = sanitizeInput(req.body);
 
-    const sample = await WaterSample.create(data);
+   const sample = await WaterSample.create({
+  ...data,
+  createdBy: req.user._id
+});
 
     res.status(201).json({
       success: true,

@@ -1,6 +1,8 @@
-const express = require("express");
 
+const express = require("express");
 const router = express.Router();
+
+const { protect } = require("../middleware/authMiddleware");
 
 const {
   createSample,
@@ -8,6 +10,9 @@ const {
   updateSample,
   deleteSample
 } = require("../controllers/waterSampleController");
+
+// Require login for all water sample routes
+router.use(protect);
 
 router.post("/", createSample);
 router.get("/", getSamples);
