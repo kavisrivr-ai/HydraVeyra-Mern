@@ -1,0 +1,74 @@
+
+name: HydraVeyra CI and Security Pipeline
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+
+  # JOB 1: Run backend Jest tests
+  jest-tests:
+    name: Jest Automated Tests
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: backend
+
+    steps:
+      # Download project source code
+      - name: Checkout Repository
+        uses: actions/checkout@v6
+
+      # Configure Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      # Install backend packages
+      - name: Install Dependencies
+        run: npm ci
+
+      # Execute automated tests
+      - name: Run Jest Tests
+        run: npm test
+
+  # JOB 2: Run Snyk vulnerability scan
+  snyk-security:
+    name: Snyk Security Scan
+    runs-on: ubuntu-latest
+
+    steps:
+      # Download project source code
+      - name: Checkout Repository
+        uses: actions/checkout@v6
+
+      # Install Node.js
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      # Install Snyk CLI
+      - name: Install Snyk CLI
+        uses: snyk/actions/setup@master
+
+      # Scan project dependencies
+      - name: Scan Dependencies with Snyk
+        run: snyk test --all-projects --severity-threshold=high
+        env:
+          SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
