@@ -17,9 +17,36 @@ permissions:
 
 jobs:
 
-  # JOB 1: Run backend Jest tests
-  jest-tests:
-    name: Jest Automated Tests
+  # JOB 1: FRONTEND
+  frontend:
+    name: Frontend Build
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: frontend
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v6
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install Frontend Dependencies
+        run: npm ci
+
+      - name: Build Frontend
+        run: npm run build
+
+
+  # JOB 2: BACKEND
+  backend:
+    name: Backend Jest Tests
     runs-on: ubuntu-latest
 
     defaults:
@@ -27,11 +54,9 @@ jobs:
         working-directory: backend
 
     steps:
-      # Download project source code
       - name: Checkout Repository
         uses: actions/checkout@v6
 
-      # Configure Node.js
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
@@ -39,36 +64,26 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
-      # Install backend packages
-      - name: Install Dependencies
+      - name: Install Backend Dependencies
         run: npm ci
 
-      # Execute automated tests
       - name: Run Jest Tests
         run: npm test
 
-  # JOB 2: Run Snyk vulnerability scan
-  snyk-security:
-    name: Snyk Security Scan
+
+  # JOB 3: SNYK SECURITY
+  snyk:
+    name: Snyk Vulnerability Scan
     runs-on: ubuntu-latest
 
     steps:
-      # Download project source code
       - name: Checkout Repository
         uses: actions/checkout@v6
 
-      # Install Node.js
-      - name: Setup Node.js
-        uses: actions/setup-node@v7
-        with:
-          node-version: 24
-
-      # Install Snyk CLI
-      - name: Install Snyk CLI
+      - name: Setup Snyk CLI
         uses: snyk/actions/setup@master
 
-      # Scan project dependencies
-      - name: Scan Dependencies with Snyk
+      - name: Run Snyk Scan
         run: snyk test --all-projects --severity-threshold=high
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
